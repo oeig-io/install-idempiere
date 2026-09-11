@@ -24,7 +24,7 @@
 
 buildPgrxExtension (finalAttrs: {
   pname = "pg_durable";
-  version = "0.2.3";
+  version = "0.2.8";
 
   # Pin the published release source archive (verified against the release's
   # SHA256SUMS). This is still a source build (compiles the pgrx/Rust tree);
@@ -60,12 +60,12 @@ buildPgrxExtension (finalAttrs: {
   # ----------------------------------------------------------------------
   src = fetchurl {
     url = "https://github.com/microsoft/pg_durable/releases/download/v${finalAttrs.version}/pg_durable-${finalAttrs.version}.tar.gz";
-    hash = "sha256-D6IT2tYuHZUP12sD1lnyATIt7kqiAYl3cp9IHFyxUQI=";
+    hash = "sha256-OuYYakh1AAUgyu8vT9tWjpscvbJysaBtEnJW6JDtw8s=";
   };
 
   # Vendored-dependency hash. Resolved on first build (set to lib.fakeHash and
   # copy the hash Nix reports).
-  cargoHash = "sha256-3E/ItduC7iFmpfZ6J1uXrn9wW/5zYOpeEspE4pty88k=";
+  cargoHash = "sha256-rYNJai3Z7Ra9Y5GFRxvvz/IlDla00vRHfYmNqXeDOXk=";
 
   # Must match the pin in pg_durable's Cargo.toml (=0.16.1).
   cargo-pgrx = cargo-pgrx_0_16_1;
