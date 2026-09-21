@@ -54,6 +54,17 @@ let
   # Always installed (see pg-durable.nix for the build recipe and rationale).
   pgDurable = pkgs.callPackage ./pg-durable.nix { postgresql = pkgs.postgresql_17; };
 
+  # To enable outbound HTTP from durable functions — for example, so a
+  # workflow can call an external API — pass `extraFeatures = [ ... ]`.  The
+  # default build leaves df.http() disabled.  See pg-durable.nix for the
+  # available flags and their SSRF implications.  Example for a dev/clone
+  # instance (DO NOT enable in production):
+  #
+  #   pgDurable = pkgs.callPackage ./pg-durable.nix {
+  #     postgresql = pkgs.postgresql_17;
+  #     extraFeatures = [ "http-allow-all" ];
+  #   };
+
   # pg_durable is a cluster-level singleton: one background worker bound to one
   # "home" database (pg_durable.database). We home it in `postgres` to keep the
   # df.*/duroxide.* state out of the iDempiere application schema; workflows can

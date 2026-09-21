@@ -20,6 +20,26 @@
   pkg-config,
   openssl,
   postgresql,
+
+  # Extra Cargo features to enable on top of the PG-version feature below.
+  # Default: none.  The HTTP features (see `vendor/pg-durable-sql-skill.md`)
+  # are off by default because they relax the SSRF protection that pg_durable
+  # ships with — turning any of them on lets the durable function reach URLs
+  # outside the SSRF allowlist.  Callers opt in explicitly.
+  #
+  #   http-allow-azure-domains    Azure endpoints + api.github.com (SSRF-protected)
+  #   http-allow-test-domains     Above + httpbingo.org (testing)
+  #   http-allow-all              No restrictions — disables the SSRF-safe DNS
+  #                               resolver entirely.  The upstream docstring
+  #                               on this feature is explicit: "development only."
+  #
+  # Example (dev/clone only — never production):
+  #
+  #   pgDurable = pkgs.callPackage ./pg-durable.nix {
+     #     postgresql = pkgs.postgresql_17;
+     #     extraFeatures = [ "http-allow-all" ];
+     #   };
+  extraFeatures ? [],
 }:
 
 buildPgrxExtension (finalAttrs: {
@@ -76,8 +96,9 @@ buildPgrxExtension (finalAttrs: {
   buildInputs = [ openssl ];
 
   # Select the PG major feature explicitly. cargo-pgrx package builds with
-  # exactly the features we pass here.
-  buildFeatures = [ "pg${lib.versions.major postgresql.version}" ];
+  # exactly the features we pass here.  The HTTP features (http-allow-*) are
+  # passed via `extraFeatures` so callers opt in deliberately.
+  buildFeatures = [ "pg${lib.versions.major postgresql.version}" ] ++ extraFeatures;
 
   # The pgrx test harness needs a live server and the pg_test feature; skip it
   # during the Nix build. We only want the built artifact here.
