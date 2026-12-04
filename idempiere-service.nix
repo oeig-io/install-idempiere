@@ -74,6 +74,25 @@ in {
         "/home/idempiere/.opencode"
       ];
       PrivateTmp = true;
+
+      # Secrets in KEY=VALUE form. The leading dash means "missing file is
+      # fine" — iDempiere still starts if the operator hasn't provisioned
+      # MERCURY_API_KEY yet. The Groovy sync process (OEIG_Mercury_Sync)
+      # raises a clear RuntimeException when invoked without the key.
+      # Provisioning:
+      #   sudo install -m 0600 -o root -g root /dev/null \
+      #     /var/lib/idempiere/mercury.env
+      #   echo 'MERCURY_API_KEY=secret-token:mercury_…' | sudo tee -a \
+      #     /var/lib/idempiere/mercury.env
+      # The dir is created by the systemd.tmpfiles rule below.
+      EnvironmentFile = "-/var/lib/idempiere/mercury.env";
     };
   };
+
+  # /var/lib/idempiere hosts operator-provided env files (see EnvironmentFile
+  # above) and other per-instance state. systemd-tmpfiles creates it with
+  # idempiere ownership on every boot.
+  systemd.tmpfiles.rules = [
+    "d /var/lib/idempiere 0750 idempiere idempiere -"
+  ];
 }
