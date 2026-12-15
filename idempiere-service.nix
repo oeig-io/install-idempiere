@@ -44,9 +44,19 @@ in {
       Group = idempiere.group;
       WorkingDirectory = idempiere.installDir;
 
-      # iDempiere start/stop scripts
+      # iDempiere start/stop scripts.
+      #
+      # ExecStop must name a kill binary that EXISTS. There is no /bin/kill on
+      # NixOS - /bin holds nothing but the shell symlinks - so the upstream
+      # "/bin/kill" made the stop step fail with 203/EXEC: systemd logged
+      # "Unable to locate executable '/bin/kill'", the unit landed in `failed`
+      # with Result=exit-code, and `systemctl status` reported a failure after
+      # every stop. The service did stop (systemd kills the remaining cgroup
+      # after ExecStop fails), but the unit's state was wrong, and that is what
+      # an operator sees. `${pkgs.coreutils}/bin/kill` is the same program at a
+      # path that is guaranteed to be present, because the unit references it.
       ExecStart = "${idempiere.installDir}/idempiere-server.sh";
-      ExecStop = "/bin/kill -SIGTERM $MAINPID";
+      ExecStop = "${pkgs.coreutils}/bin/kill -SIGTERM $MAINPID";
 
       Restart = "on-failure";
       RestartSec = "30s";
