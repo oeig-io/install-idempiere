@@ -21,6 +21,68 @@ let
     installDir = "/opt/idempiere-server";
   };
 
+  #############################################################################
+  # JVM heap sizing
+  #
+  # The max heap is half of the memory this instance is allowed. It is computed
+  # at service start rather than baked in, because the memory limit belongs to
+  # the Incus container and can be resized (`incus config set ... limits.memory`)
+  # without a rebuild; the next restart picks the new size up.
+  #
+  # Why the JVM cannot be asked for this itself:
+  # -XX:MaxRAMPercentage=50 is wrong inside an Incus container. The JVM cannot
+  # resolve the container's cgroup path - /proc/self/cgroup reports "/.lxc" -
+  # so it reports "Memory Limit: Unlimited" and sizes the heap from the HOST's
+  # RAM: 256 GiB on the Incus host, against a 16 GiB container limit. A
+  # percentage would therefore ask for a heap the container cannot hold, and
+  # the JVM would be OOM-killed. So we read the cgroup limit ourselves.
+  #
+  # The cgroup limit inside the container is the container's own limit (Incus
+  # bind-mounts it), and /proc/meminfo is masked by lxcfs to the same figure,
+  # so both paths agree.
+  #############################################################################
+  heapStartScript = pkgs.writeShellScript "idempiere-heap-start" ''
+    # The memory limit of this container, in bytes. cgroup v2 first, then v1.
+    raw=0
+    if [ -r /sys/fs/cgroup/memory.max ]; then
+      read -r raw < /sys/fs/cgroup/memory.max
+    elif [ -r /sys/fs/cgroup/memory/memory.limit_in_bytes ]; then
+      read -r raw < /sys/fs/cgroup/memory/memory.limit_in_bytes
+    fi
+    # Accept only a plain decimal number. cgroup v2 writes "max" when the
+    # limit is unset, and that has to fall back to the kernel report.
+    case "$raw" in
+      "" | *[!0-9]*) limit_bytes=0 ;;
+      *) limit_bytes=$raw ;;
+    esac
+
+    if [ "$limit_bytes" -le 0 ]; then
+      # No usable cgroup limit: fall back to the memory the kernel reports.
+      mem_kb=0
+      while read -r key value _rest; do
+        if [ "$key" = "MemTotal:" ]; then
+          mem_kb=$value
+          break
+        fi
+      done < /proc/meminfo
+      limit_bytes=$(( mem_kb * 1024 ))
+    fi
+
+    # Half the limit, in MiB, with bounds that keep a small instance usable
+    # and a very large one from asking for more than the JVM can address.
+    max_mb=$(( limit_bytes / 2 / 1024 / 1024 ))
+    [ "$max_mb" -lt 512 ] && max_mb=512
+    [ "$max_mb" -gt 65536 ] && max_mb=65536
+    initial_mb=$(( max_mb / 8 ))
+    [ "$initial_mb" -lt 256 ] && initial_mb=256
+
+    # JAVA_OPTS REPLACES IDEMPIERE_JAVA_OPTIONS wholesale in
+    # idempiere-server.sh, so it has to carry the whole set - including the
+    # -DIDEMPIERE_HOME that myEnvironment.sh would otherwise have supplied.
+    export JAVA_OPTS="-Xms''${initial_mb}M -Xmx''${max_mb}M -DIDEMPIERE_HOME=${idempiere.installDir}"
+    exec ${idempiere.installDir}/idempiere-server.sh
+  '';
+
 in {
   #############################################################################
   # iDempiere systemd service
@@ -46,6 +108,11 @@ in {
 
       # iDempiere start/stop scripts.
       #
+      # ExecStart goes through the heap-sizing wrapper, which computes the JVM
+      # heap from the container's memory limit and then execs the server
+      # script. It execs, so the unit's MAINPID stays the server script's
+      # process and ExecStop keeps addressing the right one.
+      #
       # ExecStop must name a kill binary that EXISTS. There is no /bin/kill on
       # NixOS - /bin holds nothing but the shell symlinks - so the upstream
       # "/bin/kill" made the stop step fail with 203/EXEC: systemd logged
@@ -55,7 +122,7 @@ in {
       # after ExecStop fails), but the unit's state was wrong, and that is what
       # an operator sees. `${pkgs.coreutils}/bin/kill` is the same program at a
       # path that is guaranteed to be present, because the unit references it.
-      ExecStart = "${idempiere.installDir}/idempiere-server.sh";
+      ExecStart = "${heapStartScript}";
       ExecStop = "${pkgs.coreutils}/bin/kill -SIGTERM $MAINPID";
 
       Restart = "on-failure";
