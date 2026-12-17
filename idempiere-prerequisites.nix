@@ -75,7 +75,7 @@ let
 in {
   #############################################################################
   # Timezone Configuration - Default to America/Chicago
-  # Can be overridden by container-management/launch.sh when needed
+  # Can be overridden by wi-container-management/launch.sh when needed
   #############################################################################
   time.timeZone = "America/Chicago";
 

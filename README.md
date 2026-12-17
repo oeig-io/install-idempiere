@@ -2,7 +2,7 @@
 
 Simple iDempiere ERP installation using NixOS for system configuration and Ansible for orchestration. Includes the [REST API plugin](https://github.com/bxservice/idempiere-rest) by default (see [REST API docs](https://bxservice.github.io/idempiere-rest-docs/)).
 
-> **🔗 Reference**: See [github.com/oeig-io/container-management](https://github.com/oeig-io/container-management) for deployment standards and orchestration instructions.
+> **🔗 Reference**: See [github.com/oeig-io/wi-container-management](https://github.com/oeig-io/wi-container-management) for deployment standards and orchestration instructions.
 
 ## Running Commands in the Container
 
@@ -276,4 +276,4 @@ This sed-based approach bypasses the Java silent installer's property file parsi
 - [SourceForge Downloads](https://sourceforge.net/projects/idempiere/files/v13/daily-server/)
 - [REST API Plugin](https://github.com/bxservice/idempiere-rest)
 - [REST API Documentation](https://bxservice.github.io/idempiere-rest-docs/)
-- [github.com/oeig-io/container-management](https://github.com/oeig-io/container-management) - Deployment standards and orchestration
+- [github.com/oeig-io/wi-container-management](https://github.com/oeig-io/wi-container-management) - Deployment standards and orchestration

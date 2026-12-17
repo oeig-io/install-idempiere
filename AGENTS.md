@@ -77,10 +77,10 @@ curl -k -X POST https://localhost/api/v1/auth/tokens \
 
 ## Container Deployment
 
-Container creation is handled by the `container-management` module:
+Container creation is handled by the `wi-container-management` module:
 
 ```bash
-# From container-management directory:
+# From wi-container-management directory:
 ./launch.sh configs/idempiere.conf id-xx              # Create and install
 ./launch.sh configs/idempiere.conf id-xx --no-install # Create only (for manual install with flags)
 ```
